@@ -1,0 +1,23 @@
+# Node.js 의존성 폴더
+node_modules/
+
+# SQLite 데이터베이스 파일 (민감한 사용자 데이터 포함)
+*.db
+*.sqlite
+*.sqlite3
+
+# 환경 변수 파일
+.env
+.env.local
+.env.production
+
+# Wrangler 로컬 상태
+.wrangler/
+
+# OS 파일
+.DS_Store
+Thumbs.db
+
+# 로그 파일
+*.log
+npm-debug.log*

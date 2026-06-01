@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KUCE Memo - 개인 메모 공간</title>
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Background Decorative Glowing Blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <!-- Main Container -->
+  <div id="app">
+    
+    <!-- LOADING STATE -->
+    <div id="loading-screen" class="screen active">
+      <div class="loader-container">
+        <div class="loader"></div>
+        <p>KUCE Memo를 준비하는 중...</p>
+      </div>
+    </div>
+
+    <!-- AUTHENTICATION SCREEN (Login/Register) -->
+    <div id="auth-screen" class="screen">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="logo">
+            <i data-lucide="sparkles" class="logo-icon"></i>
+            <span>KUCE Memo</span>
+          </div>
+          <p class="auth-subtitle">당신만의 안전하고 아름다운 생각 저장소</p>
+        </div>
+
+        <!-- Auth Tabs -->
+        <div class="auth-tabs">
+          <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">로그인</button>
+          <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">회원가입</button>
+          <div class="tab-slider"></div>
+        </div>
+
+        <!-- Auth Form -->
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+          <div class="form-group">
+            <label for="username">사용자 이름</label>
+            <div class="input-wrapper">
+              <i data-lucide="user" class="input-icon"></i>
+              <input type="text" id="username" placeholder="3자 이상 입력하세요" required minlength="3">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="password">비밀번호</label>
+            <div class="input-wrapper">
+              <i data-lucide="lock" class="input-icon"></i>
+              <input type="password" id="password" placeholder="4자 이상 입력하세요" required minlength="4">
+            </div>
+          </div>
+
+          <div id="auth-error" class="alert alert-error hidden">
+            <i data-lucide="alert-circle" class="alert-icon"></i>
+            <span class="alert-text">오류 메시지</span>
+          </div>
+          <div id="auth-success" class="alert alert-success hidden">
+            <i data-lucide="check-circle-2" class="alert-icon"></i>
+            <span class="alert-text">성공 메시지</span>
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">
+            <span>로그인하기</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- DASHBOARD SCREEN (Notes CRUD) -->
+    <div id="dashboard-screen" class="screen">
+      <!-- Navbar -->
+      <header class="navbar">
+        <div class="nav-left">
+          <div class="logo">
+            <i data-lucide="sparkles" class="logo-icon animate-pulse"></i>
+            <span>KUCE Memo</span>
+          </div>
+        </div>
+
+        <div class="nav-middle">
+          <div class="search-bar">
+            <i data-lucide="search" class="search-icon"></i>
+            <input type="text" id="search-input" placeholder="메모 검색..." oninput="filterMemos()">
+            <button id="clear-search-btn" class="clear-search hidden" onclick="clearSearch()">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="nav-right">
+          <span class="user-greeting">
+            안녕하세요, <strong id="username-display">사용자</strong>님!
+          </span>
+          <button onclick="handleLogout()" class="btn btn-outline btn-sm" title="로그아웃">
+            <i data-lucide="log-out"></i>
+            <span class="btn-text">로그아웃</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dashboard Layout -->
+      <main class="dashboard-content">
+        <!-- Dashboard Header -->
+        <div class="content-header">
+          <div class="header-text">
+            <h2>나의 생각들</h2>
+            <p>언제 어디서든 메모를 남기고 관리하세요.</p>
+          </div>
+          <button onclick="openNoteModal()" class="btn btn-primary">
+            <i data-lucide="plus"></i>
+            <span>새 메모 작성</span>
+          </button>
+        </div>
+
+        <!-- Memos Container -->
+        <div id="memos-grid" class="memos-grid">
+          <!-- Notes will be loaded here dynamically -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-illustration">
+            <i data-lucide="sticky-note" class="empty-icon"></i>
+          </div>
+          <h3>작성된 메모가 없습니다</h3>
+          <p>첫 메모를 작성하고 당신의 특별한 기록을 시작해 보세요.</p>
+          <button onclick="openNoteModal()" class="btn btn-primary">
+            <i data-lucide="plus"></i>
+            <span>첫 메모 작성하기</span>
+          </button>
+        </div>
+      </main>
+    </div>
+
+    <!-- MEMO CREATE/EDIT MODAL -->
+    <div id="note-modal" class="modal-overlay hidden" onclick="closeNoteModalOnOutsideClick(event)">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-title">새 메모 작성</h3>
+          <button class="btn-close" onclick="closeNoteModal()" title="닫기">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <form id="note-form" onsubmit="handleNoteSubmit(event)">
+          <input type="hidden" id="note-id">
+          
+          <div class="form-group">
+            <label for="note-title-input">제목</label>
+            <input type="text" id="note-title-input" class="note-title-input" placeholder="제목을 입력하세요 (선택 사항)">
+          </div>
+
+          <div class="form-group">
+            <label for="note-content-input">내용</label>
+            <textarea id="note-content-input" class="note-content-input" placeholder="메모 내용을 입력하세요..." rows="8" required></textarea>
+          </div>
+
+          <!-- Color Selector -->
+          <div class="form-group">
+            <label>메모 테마 색상</label>
+            <div class="color-selector">
+              <div class="color-option active" style="--color-theme: #ffffff;" data-color="#ffffff" onclick="selectNoteColor('#ffffff', this)" title="기본 흰색"></div>
+              <div class="color-option" style="--color-theme: #ff8b94;" data-color="#ff8b94" onclick="selectNoteColor('#ff8b94', this)" title="부드러운 빨간색"></div>
+              <div class="color-option" style="--color-theme: #ffaaa5;" data-color="#ffaaa5" onclick="selectNoteColor('#ffaaa5', this)" title="부드러운 주황색"></div>
+              <div class="color-option" style="--color-theme: #ffd3b6;" data-color="#ffd3b6" onclick="selectNoteColor('#ffd3b6', this)" title="따뜻한 노란색"></div>
+              <div class="color-option" style="--color-theme: #dcedc1;" data-color="#dcedc1" onclick="selectNoteColor('#dcedc1', this)" title="부드러운 연두색"></div>
+              <div class="color-option" style="--color-theme: #a8e6cf;" data-color="#a8e6cf" onclick="selectNoteColor('#a8e6cf', this)" title="산뜻한 초록색"></div>
+              <div class="color-option" style="--color-theme: #bbf2f6;" data-color="#bbf2f6" onclick="selectNoteColor('#bbf2f6', this)" title="차분한 민트색"></div>
+              <div class="color-option" style="--color-theme: #a8d0e6;" data-color="#a8d0e6" onclick="selectNoteColor('#a8d0e6', this)" title="부드러운 파란색"></div>
+              <div class="color-option" style="--color-theme: #d3b5e5;" data-color="#d3b5e5" onclick="selectNoteColor('#d3b5e5', this)" title="아름다운 보라색"></div>
+              <div class="color-option" style="--color-theme: #ffd3e8;" data-color="#ffd3e8" onclick="selectNoteColor('#ffd3e8', this)" title="부드러운 분홍색"></div>
+            </div>
+            <input type="hidden" id="note-color-input" value="#ffffff">
+          </div>
+
+          <div id="modal-error" class="alert alert-error hidden">
+            <i data-lucide="alert-circle" class="alert-icon"></i>
+            <span class="alert-text">오류 메시지</span>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeNoteModal()">취소</button>
+            <button type="submit" id="note-submit-btn" class="btn btn-primary">
+              <span>저장하기</span>
+              <i data-lucide="save"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div id="delete-modal" class="modal-overlay hidden" onclick="closeDeleteModalOnOutsideClick(event)">
+      <div class="modal-card modal-confirm">
+        <div class="modal-header">
+          <h3>메모 삭제</h3>
+          <button class="btn-close" onclick="closeDeleteModal()" title="닫기">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>정말로 이 메모를 삭제하시겠습니까?</p>
+          <p class="modal-desc text-danger">이 작업은 취소할 수 없습니다.</p>
+          <input type="hidden" id="delete-note-id">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeDeleteModal()">취소</button>
+          <button type="button" class="btn btn-danger" onclick="confirmDeleteNote()">
+            <span>삭제하기</span>
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Frontend Javascript -->
+  <script src="app.js"></script>
+</body>
+</html>
